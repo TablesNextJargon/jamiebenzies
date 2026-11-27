@@ -166,6 +166,6 @@ The CI token does not have Workers Routes access, so the deploy workflow runs `s
 - Invalid tokens are rejected by the deployed backend.
 - Real-token generation from this machine is blocked because the Turnstile challenge host resolves IPv6-only and this machine has no IPv6 route. Test-key validation passed; a real submission from a normal network is still needed for the final replay check.
 - Email Sending is enabled, but Gmail destination verification is still pending, so real delivery and inbox receipt are not yet verified.
-- The GitHub Actions deploy run for the current `main` passed install, build, content checks, tests and D1 migrations. The deploy step then failed. The site is live from the manual Wrangler deployment. Ensure the `CLOUDFLARE_API_TOKEN` has Workers Scripts: Edit, D1: Edit, Email Sending: Edit, Workers Routes: Edit and Zone: Read, then re-run the workflow. The workflow includes a `wrangler whoami` step so its logs show the token permissions.
+- The GitHub Actions deploy workflow uploads the Worker with the `routes` block omitted, so it completes successfully without Workers Routes permission. Existing routes continue to serve the Worker. To apply route changes automatically, grant the token Workers Routes: Edit and Zone: Read and remove the `prepare-deploy-config` step.
 
 See `MIGRATION.md` for the content baseline, authorised exceptions and remaining dependencies.
