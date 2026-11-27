@@ -28,28 +28,7 @@
       <p>Online for regular lessons<br>London, Devon and sometimes gig locations for irregular lessons</p>
     </div>
 
-    <form class="panel-form" method="post" action="/api/teaching" data-form="teaching">
-      <div class="field">
-        <label for="teaching-name">Name <span class="req">*</span></label>
-        <input id="teaching-name" name="name" type="text" autocomplete="name" maxlength="100" required>
-      </div>
-      <div class="field">
-        <label for="teaching-email">Email <span class="req">*</span></label>
-        <input id="teaching-email" name="email" type="email" autocomplete="email" maxlength="254" required>
-      </div>
-      <div class="field">
-        <label for="teaching-message">Message</label>
-        <textarea id="teaching-message" name="message" maxlength="5000"></textarea>
-      </div>
-      <div class="hp" aria-hidden="true">
-        <label for="teaching-website">Website</label>
-        <input id="teaching-website" name="website" type="text" tabindex="-1" autocomplete="off">
-      </div>
-      <div class="turnstile-wrap" data-turnstile data-sitekey="{{turnstileSiteKey}}" data-action="teaching"></div>
-      <button class="form-submit" type="submit">Send</button>
-      <p class="form-status" role="status" aria-live="polite"></p>
-    </form>
+    <p class="cta-wrap"><a class="button-link" href="/contact/">Get in touch about lessons</a></p>
 
     <p class="testimonial">"I highly recommend Jamie as a bass guitar teacher. Not only is he a very humble and incredibly talented individual, he is a very encouraging and detail orientated teacher.<br><br>We cover a lot of material each lesson and I have gained a greater appreciation for music. I look forward to every lesson and I have never been more enthusiastic to play bass guitar!"</p>
     </div>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>

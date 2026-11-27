@@ -117,23 +117,6 @@ test("contact form sends only to configured owner with visitor reply-to", async 
   assert.match(sent[0].text, /Hello/);
 });
 
-test("teaching form accepts optional message", async () => {
-  const restore = mockTurnstile({ ...successTurnstile, action: "teaching" });
-  const { env, sent } = createEnv();
-  const response = await worker.fetch(
-    formRequest("/api/teaching", {
-      name: "Visitor",
-      email: "visitor@example.com",
-      "cf-turnstile-response": "token",
-    }),
-    env,
-  );
-  restore();
-
-  assert.equal(response.status, 200);
-  assert.equal(sent.length, 1);
-});
-
 test("invalid email is rejected before email delivery", async () => {
   const restore = mockTurnstile(successTurnstile);
   const { env, sent } = createEnv();

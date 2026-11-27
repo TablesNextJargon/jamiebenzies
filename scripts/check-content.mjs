@@ -79,8 +79,8 @@ const pages = {
       "I draw from many fruitful years",
       "fully DBS checked",
       "LOCATION",
-      "action=\"/api/teaching\"",
-      "data-action=\"teaching\"",
+      "href=\"/contact/\"",
+      "button-link",
     ],
   },
   "shows/index.html": {

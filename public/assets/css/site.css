@@ -941,6 +941,32 @@ main {
   opacity: 0.75;
 }
 
+.cta-wrap {
+  margin: 32px 0 0;
+  text-align: center;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 15px 32px;
+  border-radius: 6px;
+  background: var(--button);
+  color: #151006;
+  font: 700 15px/1 Roboto, sans-serif;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.button-link:hover {
+  background: var(--promo);
+}
+
+.button-link:active {
+  transform: translateY(1px);
+}
+
 .form-status {
   min-height: 1.4em;
   margin: 16px 0 0;

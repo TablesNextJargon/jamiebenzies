@@ -10,10 +10,6 @@ const KINDS = {
     action: "contact",
     subject: "New Contact Enquiry",
   },
-  teaching: {
-    action: "teaching",
-    subject: "New Teaching Enquiry",
-  },
   newsletter: {
     action: "newsletter",
     subject: "New Newsletter Signup Form Entry",
