@@ -8,7 +8,6 @@ const TEST_SECRET = "1x0000000000000000000000000000000AA";
 
 function createEnv(options = {}) {
   const sent = [];
-  const stored = [];
   const env = {
     TURNSTILE_SECRET: TEST_SECRET,
     OWNER_EMAIL: "owner@example.com",
@@ -24,20 +23,6 @@ function createEnv(options = {}) {
         return { messageId: "test-message-id" };
       },
     },
-    DB: {
-      prepare(sql) {
-        return {
-          bind(...args) {
-            return {
-              async run() {
-                stored.push({ sql, args });
-                return { meta: { changes: 1 } };
-              },
-            };
-          },
-        };
-      },
-    },
     ASSETS: {
       async fetch() {
         return new Response("<html></html>", {
@@ -47,7 +32,7 @@ function createEnv(options = {}) {
       },
     },
   };
-  return { env, sent, stored };
+  return { env, sent };
 }
 
 function formRequest(path, fields, headers = {}) {
@@ -77,13 +62,6 @@ const successTurnstile = { success: true, hostname: "jamiebenzies.com", action: 
 test("validateSubmission rejects invalid emails", () => {
   assert.equal(validateSubmission("contact", { name: "A", email: "nope", message: "Hi" }).error, "invalid_email");
   assert.equal(validateSubmission("contact", { name: "A", email: "a@b.com\r\nBcc: x", message: "Hi" }).error, "invalid_email");
-});
-
-test("validateSubmission accepts newsletter email only", () => {
-  assert.deepEqual(validateSubmission("newsletter", { email: "a@b.com" }), {
-    ok: true,
-    value: { email: "a@b.com" },
-  });
 });
 
 test("hostAllowed supports exact hosts and wildcards", () => {
@@ -182,23 +160,8 @@ test("failed email delivery is reported honestly", async () => {
   assert.equal((await response.json()).ok, false);
 });
 
-test("newsletter stores the signup and notifies the owner without a Turnstile widget", async () => {
-  const { env, stored, sent } = createEnv();
-  const response = await worker.fetch(
-    formRequest("/api/newsletter", { email: "reader@example.com" }),
-    env,
-  );
-
-  assert.equal(response.status, 200);
-  assert.equal(stored.length, 1);
-  assert.match(stored[0].sql, /INSERT INTO newsletter_signups/);
-  assert.deepEqual(stored[0].args, ["reader@example.com", "/api/newsletter"]);
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].to, "owner@example.com");
-});
-
 test("honeypot submissions are silently ignored", async () => {
-  const { env, sent, stored } = createEnv();
+  const { env, sent } = createEnv();
   const response = await worker.fetch(
     formRequest("/api/contact", {
       name: "Bot",
@@ -212,7 +175,6 @@ test("honeypot submissions are silently ignored", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(sent.length, 0);
-  assert.equal(stored.length, 0);
 });
 
 test("oversized bodies are rejected", async () => {
@@ -288,7 +250,7 @@ test("production secret rejects a hostname mismatch", async () => {
 });
 
 test("production secret rejects an action mismatch", async () => {
-  const restore = mockTurnstile({ success: true, hostname: "jamiebenzies.com", action: "newsletter" });
+  const restore = mockTurnstile({ success: true, hostname: "jamiebenzies.com", action: "other" });
   const { env } = createEnv();
   env.TURNSTILE_SECRET = "production-secret";
   const response = await worker.fetch(
@@ -347,4 +309,83 @@ test("static responses receive security headers", async () => {
   assert.match(response.headers.get("content-security-policy"), /default-src 'self'/);
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+});
+
+test("www redirects cannot escape the apex domain", async () => {
+  const { env } = createEnv();
+  const response = await worker.fetch(
+    new Request("https://www.jamiebenzies.com//evil.example/phish?x=1"),
+    env,
+  );
+
+  assert.equal(response.status, 301);
+  const location = new URL(response.headers.get("location"));
+  assert.equal(location.origin, "https://jamiebenzies.com");
+  assert.equal(location.pathname, "//evil.example/phish");
+});
+
+test("http requests are redirected to https", async () => {
+  const { env } = createEnv();
+  const get = await worker.fetch(new Request("http://jamiebenzies.com/music?x=1"), env);
+  assert.equal(get.status, 301);
+  assert.equal(get.headers.get("location"), "https://jamiebenzies.com/music?x=1");
+
+  const post = await worker.fetch(
+    new Request("http://jamiebenzies.com/api/contact", { method: "POST" }),
+    env,
+  );
+  assert.equal(post.status, 308);
+  assert.equal(post.headers.get("location"), "https://jamiebenzies.com/api/contact");
+});
+
+test("removed newsletter endpoint returns 404", async () => {
+  const { env } = createEnv();
+  const response = await worker.fetch(
+    formRequest("/api/newsletter", { email: "reader@example.com" }),
+    env,
+  );
+
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).ok, false);
+});
+
+test("removed teaching endpoint returns 404", async () => {
+  const { env } = createEnv();
+  const response = await worker.fetch(
+    formRequest("/api/teaching", { name: "Visitor", email: "visitor@example.com" }),
+    env,
+  );
+
+  assert.equal(response.status, 404);
+});
+
+test("redirects and API responses receive security headers", async () => {
+  const { env } = createEnv();
+  const redirect = await worker.fetch(new Request("https://www.jamiebenzies.com/"), env);
+  assert.match(redirect.headers.get("content-security-policy"), /default-src 'self'/);
+  assert.equal(redirect.headers.get("strict-transport-security"), "max-age=63072000; includeSubDomains");
+
+  const api = await worker.fetch(new Request("https://jamiebenzies.com/api/contact"), env);
+  assert.equal(api.status, 405);
+  assert.match(api.headers.get("content-security-policy"), /default-src 'self'/);
+  assert.equal(api.headers.get("x-content-type-options"), "nosniff");
+});
+
+test("preview deployments are noindex", async () => {
+  const { env } = createEnv();
+  const page = await worker.fetch(
+    new Request("https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev/"),
+    env,
+  );
+  assert.equal(page.headers.get("x-robots-tag"), "noindex");
+
+  const robots = await worker.fetch(
+    new Request("https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev/robots.txt"),
+    env,
+  );
+  assert.equal(robots.status, 200);
+  assert.match(await robots.text(), /Disallow: \//);
+
+  const apex = await worker.fetch(new Request("https://jamiebenzies.com/"), env);
+  assert.equal(apex.headers.get("x-robots-tag"), null);
 });

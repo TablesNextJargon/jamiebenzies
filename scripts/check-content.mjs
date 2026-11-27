@@ -23,10 +23,11 @@ const htmlFiles = files.filter((file) => file.endsWith(".html"));
 
 const textFiles = files.filter((file) => /\.(html|css|js|xml|txt)$/.test(file));
 const removedAddress = ["info", "jamiebenzies.com"].join("@");
+const ownerAddress = ["benzies123", "gmail.com"].join("@");
 const forbidden = [
   removedAddress,
   ["info", "jamiebenzies.com"].join("%40"),
-  "benzies123@gmail.com",
+  ownerAddress,
   "wp-content",
   "wp-includes",
   "/wp-json/",
@@ -91,7 +92,12 @@ const pages = {
   "contact/index.html": {
     title: "Contact | Jamie Benzies",
     canonical: "https://jamiebenzies.com/contact/",
-    required: ["Get in Touch", "Feel free to reach out", "action=\"/api/contact\"", "data-action=\"contact\""],
+    required: ["Get in Touch", "Feel free to reach out", "action=\"/api/contact\"", "data-action=\"contact\"", "href=\"/privacy/\""],
+  },
+  "privacy/index.html": {
+    title: "Privacy Policy | Jamie Benzies",
+    canonical: "https://jamiebenzies.com/privacy/",
+    required: ["Privacy Policy", "Information we collect", "Information Commissioner's Office", "href=\"/contact/\""],
   },
   "404.html": {
     title: "Page not found - Jamie Benzies",
@@ -119,7 +125,7 @@ for (const [file, expected] of Object.entries(pages)) {
     errors.push(`${file}: description should not contain URLs`);
   }
   if (expected.title.length > 65) errors.push(`${file}: title is ${expected.title.length} characters (max 65)`);
-  if (!html.includes('<html lang="en-US">')) errors.push(`${file}: missing en-US language`);
+  if (!html.includes('<html lang="en-GB">')) errors.push(`${file}: missing en-GB language`);
   if (!html.includes('property="og:image" content="https://jamiebenzies.com/assets/img/og-image.jpg"')) {
     errors.push(`${file}: missing 1200x630 Open Graph image`);
   }
@@ -178,6 +184,15 @@ for (const file of htmlFiles) {
     const target = resolveLocal(file, match[1]);
     if (target && !existsSync(target)) {
       errors.push(`${file}: broken local reference ${match[1]}`);
+    }
+  }
+  for (const match of html.matchAll(/srcset="([^"]+)"/g)) {
+    for (const candidate of match[1].split(",")) {
+      const reference = candidate.trim().split(/\s+/)[0];
+      const target = resolveLocal(file, reference);
+      if (target && !existsSync(target)) {
+        errors.push(`${file}: broken local srcset reference ${reference}`);
+      }
     }
   }
 }

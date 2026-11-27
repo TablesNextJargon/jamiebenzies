@@ -8,15 +8,13 @@
     "check": "node scripts/check-content.mjs",
     "test": "node --test",
     "dev": "TURNSTILE_USE_TEST_KEY=1 pnpm build && wrangler dev",
-    "deploy": "pnpm build && wrangler deploy",
-    "db:migrate:local": "wrangler d1 migrations apply DB --local",
-    "db:migrate": "wrangler d1 migrations apply DB --remote"
+    "deploy": "pnpm build && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "latest"
   },
   "packageManager": "pnpm@12.23.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   }
 }

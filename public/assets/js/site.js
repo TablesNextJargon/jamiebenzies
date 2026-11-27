@@ -79,6 +79,11 @@
         renderWidgets();
       } else if (attempts >= 75) {
         window.clearInterval(timer);
+        document.querySelectorAll("[data-turnstile]").forEach((container) => {
+          if (container.dataset.rendered === "true") return;
+          const form = container.closest("form");
+          if (form) setStatus(form, "Verification could not load. Please refresh and try again.", "error");
+        });
       }
     }, 200);
   }

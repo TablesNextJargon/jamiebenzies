@@ -22,6 +22,7 @@ const pageFiles = [
   ["teaching.html", "teaching/index.html"],
   ["shows.html", "shows/index.html"],
   ["contact.html", "contact/index.html"],
+  ["privacy.html", "privacy/index.html"],
   ["404.html", "404.html"],
 ];
 
@@ -67,7 +68,7 @@ const website = {
   name: "Jamie Benzies",
   description: "The official website of bassist, composer and educator Jamie Benzies.",
   publisher: { "@id": personId },
-  inLanguage: "en-US",
+  inLanguage: "en-GB",
 };
 
 const cykada = {
@@ -150,6 +151,7 @@ function buildStructuredData(page, output) {
     "teaching/index.html": "WebPage",
     "shows/index.html": "CollectionPage",
     "contact/index.html": "ContactPage",
+    "privacy/index.html": "WebPage",
   };
 
   const graph = [person, website, cykada];
@@ -161,7 +163,7 @@ function buildStructuredData(page, output) {
     description: meta.description,
     isPartOf: { "@id": websiteId },
     about: { "@id": personId },
-    inLanguage: "en-US",
+    inLanguage: "en-GB",
     primaryImageOfPage: {
       "@type": "ImageObject",
       url: `${siteUrl}/assets/img/og-image.jpg`,
@@ -287,13 +289,14 @@ function renderPage(layout, page, output) {
       return values[key];
     });
 
-  return render(layout.replace("{{content}}", render(content)));
+  return render(layout.replace("{{content}}", () => render(content)));
 }
 
 function writeSitemap() {
-  const urls = ["/", "/music/", "/biography/", "/teaching/", "/shows/", "/contact/"];
+  const urls = ["/", "/music/", "/biography/", "/teaching/", "/shows/", "/contact/", "/privacy/"];
+  const lastmod = new Date().toISOString().slice(0, 10);
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((url) => `  <url><loc>${siteUrl}${url}</loc></url>`)
+    .map((url) => `  <url><loc>${siteUrl}${url}</loc><lastmod>${lastmod}</lastmod></url>`)
     .join("\n")}\n</urlset>\n`;
   writeFileSync(join(distDir, "sitemap.xml"), xml);
   writeFileSync(

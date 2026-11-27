@@ -1,24 +1,23 @@
-# Jamie Benzies — Cloudflare migration
+# Jamie Benzies — Cloudflare site
 
-Clean static rebuild of jamiebenzies.com with a Cloudflare Worker for the Contact, Teaching and newsletter forms.
+Clean static rebuild of jamiebenzies.com with a Cloudflare Worker for the contact form.
 
 - Live URL: <https://jamiebenzies.com>
 - Preview URL: <https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev>
 - Repository: <https://github.com/TablesNextJargon/jamiebenzies>
 
-The title-removal, visual-polish and music-facade redesign is live at the custom
-domain and on the `workers.dev` preview. `www.jamiebenzies.com` redirects
-permanently to the apex domain.
-- Source download: left untouched in the parent directory; this repository is the deployable project.
+`www.jamiebenzies.com` redirects permanently to the apex domain. The preview
+deployment is `noindex` and serves a disallow-all `robots.txt`.
 
 ## Stack
 
-- Plain HTML, CSS and JavaScript, generated into `dist/` by a small Node build script.
+- Plain HTML, CSS and JavaScript, generated into `dist/` by `scripts/build.mjs`.
 - Cloudflare Workers Static Assets with a Worker entry point in `src/worker.js`.
-- Cloudflare D1 for newsletter signups.
-- Cloudflare Turnstile on Contact and Teaching.
-- Cloudflare Email Sending binding for transactional notifications.
+- Cloudflare Turnstile on the contact form.
+- Cloudflare Email Sending for transactional notifications.
+- Cloudflare WAF rate limiting for the contact endpoint.
 - GitHub Actions for pull-request validation and `main` deployments.
+- Self-hosted fonts, local WebP images with JPEG fallbacks, and long-lived browser caching for static assets.
 
 ## Routes
 
@@ -30,9 +29,12 @@ permanently to the apex domain.
 | `/teaching/` | `src/pages/teaching.html` |
 | `/shows/` | `src/pages/shows.html` |
 | `/contact/` | `src/pages/contact.html` |
+| `/privacy/` | `src/pages/privacy.html` |
 | `/404.html` | `src/pages/404.html` |
 
-`/shows` redirects to `/shows/`. The legacy `/shows-2/` and `/shows-2` redirect permanently to `/shows/`. Extensionless route URLs redirect to their trailing-slash form.
+`/shows` redirects to `/shows/`. The legacy `/shows-2/` and `/shows-2` redirect permanently to `/shows/`. Extensionless route URLs redirect to their trailing-slash form. `http://` requests redirect to `https://`, and the Worker also enforces this as a fallback.
+
+The Teaching page links to the contact form. There is no separate Teaching or newsletter endpoint.
 
 ## Local development
 
@@ -41,13 +43,12 @@ Requirements: Node 24+, pnpm 12+, and Wrangler.
 ```sh
 pnpm install
 cp .dev.vars.example .dev.vars
-pnpm exec wrangler d1 migrations apply DB --local
 pnpm dev
 ```
 
-`pnpm dev` builds with the Turnstile test site key and starts `wrangler dev` at <http://localhost:8787>. The example `.dev.vars` uses the Turnstile test secret and `EMAIL_DRY_RUN=true`, so form submissions succeed locally without sending email.
+`pnpm dev` builds with the Turnstile test site key and starts `wrangler dev` at <http://localhost:8787>. The example `.dev.vars` uses the Turnstile test secret, a placeholder `OWNER_EMAIL` and `EMAIL_DRY_RUN=true`, so form submissions succeed locally without sending email.
 
-For a production-key build without starting the dev server:
+Production-like build without starting the dev server:
 
 ```sh
 pnpm build
@@ -57,35 +58,45 @@ pnpm test
 
 `pnpm build` uses the public site key in `site.config.json`. `TURNSTILE_SITE_KEY` overrides it. `TURNSTILE_USE_TEST_KEY=1` forces the test key.
 
+`pnpm test` runs the Worker test suite (23 tests) covering validation, Turnstile, email delivery, origin checks, redirects, preview noindex and security headers.
+
 ## Cloudflare resources
 
 | Resource | Name / value |
 | --- | --- |
 | Worker | `jamiebenzies-website` |
 | Routes | `jamiebenzies.com/*` and `www.jamiebenzies.com/*` |
-| D1 database | `jamiebenzies-newsletter` (`aac61da1-57e9-4b40-a7a5-670b5faf87bb`) |
 | Turnstile widget | `jamiebenzies.com (Spin)` |
 | Turnstile site key | `0x4AAAAAAGV5o7utaNYLmK_3` (public, committed in `site.config.json`) |
-| Turnstile secret | `TURNSTILE_SECRET` (Cloudflare secret, already set) |
+| Turnstile secret | `TURNSTILE_SECRET` (Cloudflare secret) |
 | Sender | `website@jamiebenzies.com` |
-| Owner recipient | configured server-side as `OWNER_EMAIL` in `wrangler.jsonc` |
+| Owner recipient | `OWNER_EMAIL` (Cloudflare secret, not committed) |
+| D1 database | None (removed) |
 
-The Turnstile widget allows `jamiebenzies.com`, `www.jamiebenzies.com`, the deployed `workers.dev` hostname, `localhost` and `127.0.0.1`. Production hostname validation is configured by `TURNSTILE_HOSTNAMES` in `wrangler.jsonc`; local development uses the test secret, which skips production hostname checks.
+### Zone configuration
 
-### Rotating the Turnstile secret
+The zone is configured for:
 
-```sh
-wrangler secret put TURNSTILE_SECRET --name jamiebenzies-website
-```
+- Always Use HTTPS: on.
+- Minimum TLS version: 1.2.
+- SSL mode: Full (strict).
+- HSTS: enabled via Cloudflare (`max-age=63072000; includeSubDomains`) with `X-Content-Type-Options: nosniff`.
+- Rate limiting: `5` POST requests to `/api/contact` per `10` seconds per IP; block for `10` seconds.
+- DNS: the proxied apex `A` record uses the placeholder `192.0.2.1`. All traffic is handled by the Worker routes; there is no origin server. Keep the old hosting account decommissioned.
 
-The secret is never placed in Git, GitHub Actions, browser code or build output.
+### Caching
+
+`public/_headers` sets browser caching for hashed fonts (1 year, immutable), images (30 days), and CSS/JS (1 hour). HTML keeps the Workers default of `max-age=0, must-revalidate`.
+
+### Preview hardening
+
+The Worker adds `X-Robots-Tag: noindex` to every response on `*.workers.dev` and serves a disallow-all `robots.txt` there.
+
 ## Forms
 
 - Contact: `POST /api/contact`
-- Teaching: `POST /api/teaching`
-- Newsletter: `POST /api/newsletter`
 
-Contact and Teaching preserve the existing fields and button label (`Send`), require name and email, and keep the confirmation wording:
+The contact form requires name and email; the message is optional. The button label is `Send` and the confirmation wording is:
 
 > Thanks for contacting us! We will be in touch with you shortly.
 
@@ -98,25 +109,33 @@ Server-side behaviour:
 - Sends only to the fixed `OWNER_EMAIL`; `Reply-To` is the validated visitor address.
 - Reports success only after the email binding accepts the message. Provider failures return an error and keep the visitor's fields in the browser.
 
-Newsletter signups are stored in D1 (`newsletter_signups`) and notify the owner. The form's visible text and layout are preserved; it does not show fake mailing-list success. The newsletter form is not Turnstile-protected because the migration brief only requires Turnstile on Contact and Teaching; it still uses a honeypot and server-side validation.
+Set the owner recipient once in Cloudflare:
 
-### Email Sending setup
+```sh
+CLOUDFLARE_ACCOUNT_ID=0d65dee08fe393430f7e08296402a445 wrangler secret put OWNER_EMAIL --name jamiebenzies-website
+```
 
-Email Sending is enabled for `jamiebenzies.com`. The additive SPF, DKIM, DMARC and `cf-bounce` MX records were added; the existing website DNS records were not removed because the Worker is attached with Workers routes, not a custom-domain DNS replacement.
+The secret persists across deploys. Do not add `OWNER_EMAIL` to GitHub or commit it to the repository.
 
-The account is on the Workers Free plan, so `benzies123@gmail.com` must be verified as a destination address. A verification email was sent; until that link is clicked, the form endpoint verifies Turnstile but returns an honest email-service error.
+## Email Sending
+
+Email Sending is enabled for `jamiebenzies.com`. The additive SPF, DKIM, DMARC and `cf-bounce` MX records are configured. The owner Gmail destination was verified on 27 November 2026.
 
 ```sh
 wrangler email sending list
 wrangler email routing addresses list
 ```
 
+## Privacy
+
+`/privacy/` explains how contact-form details are used. The footer links to it, and the contact form links to it before submission. The site does not use analytics, advertising or tracking cookies.
+
 ## GitHub Actions
 
 Two workflows are committed:
 
 - `.github/workflows/ci.yml` runs on pull requests to `main`: install, build, content checks, tests. It never deploys and uses no deployment secrets.
-- `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch: install, build, require a production Turnstile key, tests, D1 migrations, then `wrangler deploy`.
+- `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch: install, build, require a production Turnstile key, tests, then `wrangler deploy`.
 
 The deploy workflow uses a concurrency group with `cancel-in-progress: true`, so an older run cannot replace a newer deployment. It has `contents: read` only.
 
@@ -138,34 +157,44 @@ Optional repository variable:
 The API token should be scoped to the Benzies account with:
 
 - Workers Scripts: Edit
-- D1: Edit
 - Email Sending: Edit (to deploy the `send_email` binding)
 - Zone → Workers Routes: Edit and Zone → Zone: Read for `jamiebenzies.com` (only for local `wrangler deploy` runs that manage routes)
 - Turnstile: Edit (only needed for future widget changes)
+- Zone → Zone WAF: Edit (only needed for future rate-limit changes)
 
-Do not add `TURNSTILE_SECRET` to GitHub. It stays in Cloudflare.
+Do not add `TURNSTILE_SECRET` or `OWNER_EMAIL` to GitHub. They stay in Cloudflare.
 
 Do not configure a separate Cloudflare Git integration for this Worker; GitHub Actions is the deployment path.
 
 The CI token does not have Workers Routes access, so the deploy workflow runs `scripts/prepare-deploy-config.mjs` to write `wrangler.deploy.json` without the `routes` block before uploading. Existing routes continue to point at the Worker, so code and asset deployments go live without modifying trigger configuration. To let CI manage routes, grant the token Workers Routes: Edit and Zone: Read and remove that preparation step.
 
-### Inspecting failures
+### Deploying locally
 
-- GitHub Actions run logs show build, check, test, migration and deploy output.
+The account has multiple Cloudflare accounts, so set the account ID explicitly:
+
+```sh
+CLOUDFLARE_ACCOUNT_ID=0d65dee08fe393430f7e08296402a445 pnpm deploy
+```
+
+## Inspecting failures
+
+- GitHub Actions run logs show build, check, test and deploy output.
 - `wrangler deployments list --name jamiebenzies-website`
 - `wrangler tail jamiebenzies-website`
-- `wrangler d1 execute DB --remote --command "SELECT COUNT(*) FROM newsletter_signups;"`
-- Cloudflare dashboard: Worker logs, D1, Turnstile and Email Sending.
+- Cloudflare dashboard: Worker logs, Turnstile, Email Sending, Security rules.
 
 ## Verification status
 
-- Local build, content checks and 19 Worker tests pass.
-- Live routes at `https://jamiebenzies.com` return 200; `/shows-2/` returns 301 to `/shows/`; `www` returns 301 to the apex; unknown paths return a genuine 404 page; security headers and the production Turnstile site key were verified.
-- The music page loads with zero iframes and only local assets initially: 24 facades, 17 requests, about 410 KB, and a roughly 0.4 s load event in the local preview. Players load from Bandcamp, SoundCloud or YouTube only after a visitor activates a facade.
-- The real Turnstile secret was validated with Siteverify and stored on the Worker.
-- Invalid tokens are rejected by the deployed backend.
-- Real-token generation from this machine is blocked because the Turnstile challenge host resolves IPv6-only and this machine has no IPv6 route. Test-key validation passed; a real submission from a normal network is still needed for the final replay check.
-- Email Sending is enabled, but Gmail destination verification is still pending, so real delivery and inbox receipt are not yet verified.
-- The GitHub Actions deploy workflow uploads the Worker with the `routes` block omitted, so it completes successfully without Workers Routes permission. Existing routes continue to serve the Worker. To apply route changes automatically, grant the token Workers Routes: Edit and Zone: Read and remove the `prepare-deploy-config` step.
+- Local build, content checks and 23 Worker tests pass.
+- Live routes at `https://jamiebenzies.com` return 200; `/privacy/` is live; `/shows-2/` returns 301 to `/shows/`; `www` returns 301 to the apex; unknown paths return a genuine 404 page.
+- Security headers are present on pages, redirects and API responses.
+- `http://` returns 301 to `https://`; TLS 1.1 is rejected.
+- The old www open redirect is fixed; protocol-relative paths stay on the apex domain.
+- `/api/newsletter` and `/api/teaching` return 404; the D1 database and newsletter signup code have been removed.
+- Browser cache headers are live for fonts, images, CSS and JS.
+- The preview deployment returns `X-Robots-Tag: noindex` and disallows all crawlers.
+- The music page loads with zero iframes and only local assets initially; players load from Bandcamp, SoundCloud or YouTube only after a visitor activates a facade.
+- The real Turnstile secret is stored on the Worker and invalid tokens are rejected by the deployed backend.
+- Email Sending is enabled and the Gmail destination is verified. Inbox placement has not been independently confirmed.
 
 See `MIGRATION.md` for the content baseline, authorised exceptions and remaining dependencies.

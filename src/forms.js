@@ -10,10 +10,6 @@ const KINDS = {
     action: "contact",
     subject: "New Contact Enquiry",
   },
-  newsletter: {
-    action: "newsletter",
-    subject: "New Newsletter Signup Form Entry",
-  },
 };
 
 const SECURITY_HEADERS = {
@@ -48,15 +44,17 @@ const ERROR_MESSAGES = {
   verification_unavailable: "Verification is temporarily unavailable. Please try again.",
   forbidden_origin: "This request did not come from the Jamie Benzies website.",
   email_failed: "We couldn't send your message right now. Please try again.",
-  newsletter_failed: "We couldn't save your subscription right now. Please try again.",
   config_error: "The form service is not configured yet. Please try again later.",
   method_not_allowed: "This endpoint only accepts form submissions.",
   not_found: "Not found.",
 };
 
-export function withSecurityHeaders(response) {
+export function withSecurityHeaders(response, extraHeaders = {}) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+    headers.set(name, value);
+  }
+  for (const [name, value] of Object.entries(extraHeaders)) {
     headers.set(name, value);
   }
   return new Response(response.body, {
@@ -99,25 +97,14 @@ export async function handleApi(request, env, url) {
       return fail(wantsJson, 400, validation.error);
     }
 
-    if (kind !== "newsletter") {
-      const turnstile = await verifyTurnstile(request, env, input, KINDS[kind].action);
-      if (!turnstile.ok) {
-        return fail(wantsJson, turnstile.status, turnstile.error);
-      }
+    const turnstile = await verifyTurnstile(request, env, input, KINDS[kind].action);
+    if (!turnstile.ok) {
+      return fail(wantsJson, turnstile.status, turnstile.error);
     }
 
-    if (kind === "newsletter") {
-      const stored = await storeNewsletter(env, validation.value.email, url.pathname);
-      if (!stored.ok) {
-        console.error("newsletter store failed");
-        return fail(wantsJson, 500, "newsletter_failed");
-      }
-    }
-
-    const sent = await sendEnquiry(env, kind, validation.value, url);
+    const sent = await sendEnquiry(env, kind, validation.value);
     if (!sent.ok) {
-      console.error(`email send failed for ${kind}`);
-      return fail(wantsJson, 502, kind === "newsletter" ? "newsletter_failed" : "email_failed");
+      return fail(wantsJson, 502, "email_failed");
     }
 
     return success(wantsJson);
@@ -170,10 +157,6 @@ export function validateSubmission(kind, input) {
   const email = clean(input.email);
   if (!email || email.length > MAX_EMAIL || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || /[\r\n]/.test(email)) {
     return { ok: false, error: "invalid_email" };
-  }
-
-  if (kind === "newsletter") {
-    return { ok: true, value: { email } };
   }
 
   const name = clean(input.name);
@@ -284,24 +267,7 @@ function originAllowed(request, env) {
   return hostAllowed(host, allowed);
 }
 
-async function storeNewsletter(env, email, sourcePath) {
-  if (!env.DB || typeof env.DB.prepare !== "function") {
-    return { ok: false };
-  }
-
-  try {
-    await env.DB.prepare(
-      "INSERT INTO newsletter_signups (email, source_path) VALUES (?, ?) ON CONFLICT(email) DO NOTHING",
-    )
-      .bind(email, sourcePath)
-      .run();
-    return { ok: true };
-  } catch (error) {
-    return { ok: false };
-  }
-}
-
-async function sendEnquiry(env, kind, value, url) {
+async function sendEnquiry(env, kind, value) {
   if (!env.OWNER_EMAIL || !env.FROM_EMAIL) return { ok: false };
 
   if (env.EMAIL_DRY_RUN === "true") {
@@ -311,14 +277,9 @@ async function sendEnquiry(env, kind, value, url) {
 
   if (!env.EMAIL || typeof env.EMAIL.send !== "function") return { ok: false };
 
-  const isNewsletter = kind === "newsletter";
   const subject = KINDS[kind].subject;
-  const text = isNewsletter
-    ? `New newsletter signup\n\nEmail: ${value.email}\nPage: ${url.pathname}`
-    : `Name: ${value.name}\nEmail: ${value.email}\n\n${value.message || "(No message)"}`;
-  const html = isNewsletter
-    ? `<p>New newsletter signup</p><p><strong>Email:</strong> ${escapeHtml(value.email)}</p><p><strong>Page:</strong> ${escapeHtml(url.pathname)}</p>`
-    : `<p><strong>Name:</strong> ${escapeHtml(value.name)}</p><p><strong>Email:</strong> ${escapeHtml(value.email)}</p><p><strong>Message:</strong></p><p>${escapeHtml(value.message || "(No message)").replace(/\n/g, "<br>")}</p>`;
+  const text = `Name: ${value.name}\nEmail: ${value.email}\n\n${value.message || "(No message)"}`;
+  const html = `<p><strong>Name:</strong> ${escapeHtml(value.name)}</p><p><strong>Email:</strong> ${escapeHtml(value.email)}</p><p><strong>Message:</strong></p><p>${escapeHtml(value.message || "(No message)").replace(/\n/g, "<br>")}</p>`;
 
   try {
     await env.EMAIL.send({
@@ -331,6 +292,7 @@ async function sendEnquiry(env, kind, value, url) {
     });
     return { ok: true };
   } catch (error) {
+    console.error("email send failed", error && error.name ? error.name : "unknown");
     return { ok: false };
   }
 }

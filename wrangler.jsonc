@@ -29,16 +29,7 @@
       "name": "EMAIL"
     }
   ],
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "jamiebenzies-newsletter",
-      "database_id": "aac61da1-57e9-4b40-a7a5-670b5faf87bb",
-      "migrations_dir": "migrations"
-    }
-  ],
   "vars": {
-    "OWNER_EMAIL": "benzies123@gmail.com",
     "FROM_EMAIL": "website@jamiebenzies.com",
     "ALLOWED_HOSTS": "jamiebenzies.com,www.jamiebenzies.com,jamiebenzies-website.jamiebenzies-cloudflare.workers.dev",
     "TURNSTILE_HOSTNAMES": "jamiebenzies.com,www.jamiebenzies.com,jamiebenzies-website.jamiebenzies-cloudflare.workers.dev",

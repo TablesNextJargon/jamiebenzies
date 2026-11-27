@@ -1,5 +1,6 @@
 # Copy to .dev.vars for local development. Never commit real secrets.
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+OWNER_EMAIL=owner@example.com
 EMAIL_DRY_RUN=true
 REQUIRE_ORIGIN=false
 ALLOWED_HOSTS=localhost,127.0.0.1
