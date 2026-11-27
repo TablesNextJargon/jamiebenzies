@@ -140,7 +140,7 @@ The API token should be scoped to the Benzies account with:
 - Workers Scripts: Edit
 - D1: Edit
 - Email Sending: Edit (to deploy the `send_email` binding)
-- Workers Routes: Edit and Zone: Read (only for local `wrangler deploy` runs that manage routes)
+- Zone → Workers Routes: Edit and Zone → Zone: Read for `jamiebenzies.com` (only for local `wrangler deploy` runs that manage routes)
 - Turnstile: Edit (only needed for future widget changes)
 
 Do not add `TURNSTILE_SECRET` to GitHub. It stays in Cloudflare.

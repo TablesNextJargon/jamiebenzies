@@ -91,21 +91,25 @@ const albums = [
     name: "Cykada",
     artist: "Cykada",
     url: "https://cykadaband.bandcamp.com/album/cykada",
+    image: `${siteUrl}/assets/img/album-cykada-cover.jpg`,
   },
   {
     name: "Divinities of the Earth and the Waters",
     artist: "Mimika Orchestra",
     url: "https://pdvrecords.bandcamp.com/album/divinities-of-the-earth-and-the-waters",
+    image: `${siteUrl}/assets/img/album-divinities-cover.jpg`,
   },
   {
     name: "Life On The Street",
     artist: "Afla Sackey & Afrik Bawantu",
     url: "https://ghettolounge.bandcamp.com/album/life-on-the-street",
+    image: `${siteUrl}/assets/img/album-life-on-the-street-cover.jpg`,
   },
   {
     name: "JAZZ RE:FRESHED LIVE VOLUME ONE",
     artist: "Myriad Forest",
     url: "https://jazzrefreshed.bandcamp.com/album/jazz-re-freshed-live-volume-one-3",
+    image: `${siteUrl}/assets/img/album-jazz-refreshed-cover.jpg`,
   },
 ];
 

@@ -138,6 +138,11 @@ for (const [file, expected] of Object.entries(pages)) {
   }
 }
 
+const musicHtml = readFileSync(join(dist, "music/index.html"), "utf8");
+for (const match of musicHtml.matchAll(/<a class="embed-facade[^"]*"[^>]*data-embed-src="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
+  if (!/<img\s/.test(match[2])) errors.push(`music/index.html: facade ${match[1]} has no image`);
+}
+
 const siteKeys = [...new Set(htmlFiles.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/data-sitekey="([^"]+)"/g)].map((match) => match[1])))];
 if (siteKeys.length === 0) errors.push("No Turnstile site key found in built pages");
 if (siteKeys.length > 1) errors.push(`Multiple Turnstile site keys found: ${siteKeys.join(", ")}`);
