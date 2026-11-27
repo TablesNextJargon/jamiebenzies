@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "jamiebenzies-website",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-27",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
+  "observability": {
+    "enabled": true
+  },
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jamiebenzies-newsletter",
+      "database_id": "aac61da1-57e9-4b40-a7a5-670b5faf87bb",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "OWNER_EMAIL": "benzies123@gmail.com",
+    "FROM_EMAIL": "website@jamiebenzies.com",
+    "ALLOWED_HOSTS": "jamiebenzies.com,www.jamiebenzies.com,jamiebenzies-website.jamiebenzies-cloudflare.workers.dev",
+    "TURNSTILE_HOSTNAMES": "jamiebenzies.com,www.jamiebenzies.com,jamiebenzies-website.jamiebenzies-cloudflare.workers.dev",
+    "REQUIRE_ORIGIN": "true",
+    "EMAIL_DRY_RUN": "false"
+  }
+}

@@ -1,0 +1,36 @@
+---
+{
+  "title": "Contact - Jamie Benzies",
+  "description": "Contact Get in Touch Feel free to reach out with any questions or inquiries and we'll get back to you asap!",
+  "canonical": "https://jamiebenzies.com/contact/",
+  "bodyClass": "contact-page",
+  "mainClass": "contact",
+  "nav": "contact"
+}
+---
+    <h1>Contact</h1>
+
+    <h3>Get in Touch</h3>
+    <p>Feel free to reach out with any questions or inquiries and we’ll get back to you asap!</p>
+
+    <form class="panel-form" method="post" action="/api/contact" data-form="contact">
+      <div class="field">
+        <label for="contact-name">Name <span class="req">*</span></label>
+        <input id="contact-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label for="contact-email">Email <span class="req">*</span></label>
+        <input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+      </div>
+      <div class="field">
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" maxlength="5000"></textarea>
+      </div>
+      <div class="hp" aria-hidden="true">
+        <label for="contact-website">Website</label>
+        <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="turnstile-wrap" data-turnstile data-sitekey="{{turnstileSiteKey}}" data-action="contact"></div>
+      <button class="form-submit" type="submit">Send</button>
+      <p class="form-status" role="status" aria-live="polite"></p>
+    </form>
