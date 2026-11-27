@@ -140,12 +140,14 @@ The API token should be scoped to the Benzies account with:
 - Workers Scripts: Edit
 - D1: Edit
 - Email Sending: Edit (to deploy the `send_email` binding)
-- Workers Routes: Edit and Zone: Read (to deploy the custom-domain routes)
+- Workers Routes: Edit and Zone: Read (only for local `wrangler deploy` runs that manage routes)
 - Turnstile: Edit (only needed for future widget changes)
 
 Do not add `TURNSTILE_SECRET` to GitHub. It stays in Cloudflare.
 
 Do not configure a separate Cloudflare Git integration for this Worker; GitHub Actions is the deployment path.
+
+The CI token does not have Workers Routes access, so the deploy workflow runs `scripts/prepare-deploy-config.mjs` to write `wrangler.deploy.json` without the `routes` block before uploading. Existing routes continue to point at the Worker, so code and asset deployments go live without modifying trigger configuration. To let CI manage routes, grant the token Workers Routes: Edit and Zone: Read and remove that preparation step.
 
 ### Inspecting failures
 
