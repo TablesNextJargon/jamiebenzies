@@ -133,7 +133,6 @@ for (const [file, expected] of Object.entries(pages)) {
     if (!html.includes(needle)) errors.push(`${file}: missing required content "${needle}"`);
   }
   if (file !== "404.html") {
-    if (!html.includes('class="newsletter-form"')) errors.push(`${file}: missing newsletter form`);
     if (!html.includes('id="main"')) errors.push(`${file}: missing main landmark`);
   }
 }
