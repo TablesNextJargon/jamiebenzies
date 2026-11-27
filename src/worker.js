@@ -16,11 +16,17 @@ export default {
     }
 
     const trailingSlashRedirects = new Map([
+      ["/index.html", "/"],
       ["/music", "/music/"],
+      ["/music/index.html", "/music/"],
       ["/biography", "/biography/"],
+      ["/biography/index.html", "/biography/"],
       ["/teaching", "/teaching/"],
+      ["/teaching/index.html", "/teaching/"],
       ["/shows", "/shows/"],
+      ["/shows/index.html", "/shows/"],
       ["/contact", "/contact/"],
+      ["/contact/index.html", "/contact/"],
     ]);
     const redirectPath = trailingSlashRedirects.get(url.pathname);
     if (redirectPath) {

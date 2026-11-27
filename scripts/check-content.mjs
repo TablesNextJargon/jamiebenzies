@@ -53,17 +53,17 @@ for (const file of textFiles) {
 
 const pages = {
   "index.html": {
-    title: "Jamie Benzies - Musician, Bassist, Session Player, Teacher",
+    title: "Jamie Benzies | Bassist, Composer & Educator",
     canonical: "https://jamiebenzies.com/",
     required: ["Cykada Metamorphosis", "2 new singles out on bandcamp!", "Peace and love"],
   },
   "music/index.html": {
-    title: "Music - Jamie Benzies",
+    title: "Music | Jamie Benzies — Bassist & Composer",
     canonical: "https://jamiebenzies.com/music/",
-    required: ["Music", "bandcamp.com/EmbeddedPlayer", "w.soundcloud.com/player", "youtube.com/embed"],
+    required: ["Original music, collaborations", "bandcamp.com/EmbeddedPlayer", "w.soundcloud.com/player", "youtube.com/embed"],
   },
   "biography/index.html": {
-    title: "Biography - Jamie Benzies",
+    title: "Biography | Jamie Benzies — Bassist & Composer",
     canonical: "https://jamiebenzies.com/biography/",
     required: [
       "An artist of intention",
@@ -73,7 +73,7 @@ const pages = {
     ],
   },
   "teaching/index.html": {
-    title: "Teaching - Jamie Benzies",
+    title: "Bass Lessons in London & Online | Jamie Benzies",
     canonical: "https://jamiebenzies.com/teaching/",
     required: [
       "I draw from many fruitful years",
@@ -84,12 +84,12 @@ const pages = {
     ],
   },
   "shows/index.html": {
-    title: "Shows - Jamie Benzies",
+    title: "Shows & Tour Dates | Jamie Benzies",
     canonical: "https://jamiebenzies.com/shows/",
-    required: ["25/10/2025", "Groningenn NL", "3/01/2025", "7/11/2024"],
+    required: ["25/10/2025", "Groningen, NL", "3/01/2025", "7/11/2024", "Live dates and recent performances"],
   },
   "contact/index.html": {
-    title: "Contact - Jamie Benzies",
+    title: "Contact | Jamie Benzies",
     canonical: "https://jamiebenzies.com/contact/",
     required: ["Get in Touch", "Feel free to reach out", "action=\"/api/contact\"", "data-action=\"contact\""],
   },
@@ -107,9 +107,28 @@ for (const [file, expected] of Object.entries(pages)) {
     continue;
   }
   const html = readFileSync(path, "utf8");
-  if (!html.includes(`<title>${expected.title}</title>`)) errors.push(`${file}: unexpected or missing title`);
+  const expectedTitle = expected.title.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  if (!html.includes(`<title>${expectedTitle}</title>`)) errors.push(`${file}: unexpected or missing title`);
   if (!html.includes(`rel="canonical" href="${expected.canonical}"`)) errors.push(`${file}: missing canonical ${expected.canonical}`);
-  if (!/<meta name="description" content="[^"]+">/.test(html)) errors.push(`${file}: missing description`);
+  const description = html.match(/<meta name="description" content="([^"]+)">/);
+  if (!description) {
+    errors.push(`${file}: missing description`);
+  } else if (description[1].length > 160) {
+    errors.push(`${file}: description is ${description[1].length} characters (max 160)`);
+  } else if (/https?:\/\//.test(description[1])) {
+    errors.push(`${file}: description should not contain URLs`);
+  }
+  if (expected.title.length > 65) errors.push(`${file}: title is ${expected.title.length} characters (max 65)`);
+  if (!html.includes('<html lang="en-US">')) errors.push(`${file}: missing en-US language`);
+  if (!html.includes('property="og:image" content="https://jamiebenzies.com/assets/img/og-image.jpg"')) {
+    errors.push(`${file}: missing 1200x630 Open Graph image`);
+  }
+  if (file === "404.html") {
+    if (!html.includes('name="robots" content="noindex, follow"')) errors.push(`${file}: 404 must be noindex, follow`);
+  } else {
+    if (!html.includes('name="robots" content="index, follow')) errors.push(`${file}: missing indexable robots directive`);
+    if (!html.includes('application/ld+json')) errors.push(`${file}: missing structured data`);
+  }
   for (const needle of expected.required) {
     if (!html.includes(needle)) errors.push(`${file}: missing required content "${needle}"`);
   }

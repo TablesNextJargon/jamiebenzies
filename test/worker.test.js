@@ -275,6 +275,17 @@ test("shows routes use /shows/ and preserve the legacy /shows-2/ URL", async () 
 });
 
 
+test("index.html duplicates redirect to canonical routes", async () => {
+  const { env } = createEnv();
+  const home = await worker.fetch(new Request("https://jamiebenzies.com/index.html"), env);
+  assert.equal(home.status, 301);
+  assert.equal(home.headers.get("location"), "https://jamiebenzies.com/");
+
+  const music = await worker.fetch(new Request("https://jamiebenzies.com/music/index.html?x=1"), env);
+  assert.equal(music.status, 301);
+  assert.equal(music.headers.get("location"), "https://jamiebenzies.com/music/?x=1");
+});
+
 test("production secret rejects a hostname mismatch", async () => {
   const restore = mockTurnstile({ success: true, hostname: "evil.example", action: "contact" });
   const { env } = createEnv();

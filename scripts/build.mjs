@@ -27,6 +27,214 @@ const pageFiles = [
 
 const navKeys = ["home", "music", "biography", "teaching", "shows", "contact"];
 
+const personId = `${siteUrl}/#person`;
+const websiteId = `${siteUrl}/#website`;
+const cykadaId = `${siteUrl}/music/#cykada`;
+
+const person = {
+  "@type": "Person",
+  "@id": personId,
+  name: "Jamie Benzies",
+  url: `${siteUrl}/`,
+  image: `${siteUrl}/assets/img/hero-jamie.jpg`,
+  jobTitle: "Bassist, Composer & Educator",
+  description:
+    "Jamie Benzies is a London-based bassist, multi-instrumentalist, composer and educator working across jazz, folk, electronic and African music.",
+  sameAs: [
+    "https://facebook.com/jamiebenzies",
+    "https://www.youtube.com/@benzies123",
+    "https://instagram.com/jamiebenzies",
+    "https://jamiebenzies.bandcamp.com",
+    "https://soundcloud.com/perpetualsoundscape",
+  ],
+  memberOf: { "@id": cykadaId },
+  alumniOf: { "@type": "CollegeOrUniversity", name: "Goldsmiths, University of London" },
+  knowsAbout: [
+    "Bass guitar",
+    "Double bass",
+    "Music composition",
+    "Jazz",
+    "Afrobeat",
+    "Improvisation",
+    "Music education",
+  ],
+};
+
+const website = {
+  "@type": "WebSite",
+  "@id": websiteId,
+  url: `${siteUrl}/`,
+  name: "Jamie Benzies",
+  description: "The official website of bassist, composer and educator Jamie Benzies.",
+  publisher: { "@id": personId },
+  inLanguage: "en-US",
+};
+
+const cykada = {
+  "@type": "MusicGroup",
+  "@id": cykadaId,
+  name: "Cykada",
+  url: "https://cykadaband.bandcamp.com/",
+  sameAs: ["https://cykadaband.bandcamp.com/"],
+  genre: ["Jazz", "Afrobeat", "Electronic"],
+  member: { "@id": personId },
+};
+
+const albums = [
+  {
+    name: "Metamorphosis",
+    artist: "Cykada",
+    url: "https://cykadaband.bandcamp.com/album/metamorphosis",
+    image: `${siteUrl}/assets/img/album-metamorphosis-cover.jpg`,
+  },
+  {
+    name: "Cykada",
+    artist: "Cykada",
+    url: "https://cykadaband.bandcamp.com/album/cykada",
+  },
+  {
+    name: "Divinities of the Earth and the Waters",
+    artist: "Mimika Orchestra",
+    url: "https://pdvrecords.bandcamp.com/album/divinities-of-the-earth-and-the-waters",
+  },
+  {
+    name: "Life On The Street",
+    artist: "Afla Sackey & Afrik Bawantu",
+    url: "https://ghettolounge.bandcamp.com/album/life-on-the-street",
+  },
+  {
+    name: "JAZZ RE:FRESHED LIVE VOLUME ONE",
+    artist: "Myriad Forest",
+    url: "https://jazzrefreshed.bandcamp.com/album/jazz-re-freshed-live-volume-one-3",
+  },
+];
+
+const shows = [
+  { date: "2025-10-25", performer: "Olcay Bayir", venue: "Musicport Festival, Whitby, UK" },
+  { date: "2025-10-12", performer: "Oscar Jerome Trio", venue: "De Oosterpoort, Groningen, NL" },
+  { date: "2025-10-11", performer: "Oscar Jerome Trio", venue: "PAARD – Grolsch Hall, Den Haag, NL" },
+  { date: "2025-09-26", performer: "Terra Collective", venue: "Jago, London, UK" },
+  { date: "2025-07-17", performer: "Jamie + Miranda", venue: "Canvas and Cream, Forest Hill, London" },
+  { date: "2025-06-14", performer: "Gaiea Sanskrit", venue: "St. Ethelburga's Centre for Peace and Reconciliation, London" },
+  { date: "2025-06-12", performer: "Enia Sa", venue: "The Vincent, London" },
+  { date: "2025-03-19", performer: "Olcay Bayir", venue: "Mersin, Turkey" },
+  { date: "2025-02-19", performer: "Cykada", venue: "Paul's Boutique Record Store, Krakow, Poland" },
+  { date: "2025-02-18", performer: "Cykada", venue: "NOSPR Katowice, Poland" },
+  { date: "2025-01-03", performer: "George Hadow & Miranda Gray-Aragoneses", venue: "Secret Location" },
+  { date: "2024-11-07", performer: "Cykada", venue: "Ronnie Scott's Jazz Club, London, UK" },
+];
+
+function musicAlbum(album) {
+  const node = {
+    "@type": "MusicAlbum",
+    name: album.name,
+    byArtist: { "@type": "MusicGroup", name: album.artist },
+    url: album.url,
+  };
+  if (album.image) node.image = album.image;
+  return node;
+}
+
+function buildStructuredData(page, output) {
+  if (output === "404.html") return "";
+
+  const { meta } = page;
+  const pageTypes = {
+    "index.html": "WebPage",
+    "music/index.html": "CollectionPage",
+    "biography/index.html": "ProfilePage",
+    "teaching/index.html": "WebPage",
+    "shows/index.html": "CollectionPage",
+    "contact/index.html": "ContactPage",
+  };
+
+  const graph = [person, website, cykada];
+  const webPage = {
+    "@type": pageTypes[output] || "WebPage",
+    "@id": `${meta.canonical}#webpage`,
+    url: meta.canonical,
+    name: meta.title,
+    description: meta.description,
+    isPartOf: { "@id": websiteId },
+    about: { "@id": personId },
+    inLanguage: "en-US",
+    primaryImageOfPage: {
+      "@type": "ImageObject",
+      url: `${siteUrl}/assets/img/og-image.jpg`,
+      width: 1200,
+      height: 630,
+    },
+  };
+
+  if (output === "index.html") {
+    webPage.mainEntity = { "@id": personId };
+  }
+
+  if (output === "music/index.html") {
+    webPage.mainEntity = {
+      "@type": "ItemList",
+      name: "Music by Jamie Benzies",
+      numberOfItems: albums.length,
+      itemListElement: albums.map((album, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: musicAlbum(album),
+      })),
+    };
+  }
+
+  if (output === "biography/index.html") {
+    webPage.mainEntity = { "@id": personId };
+  }
+
+  if (output === "teaching/index.html") {
+    webPage.mainEntity = {
+      "@type": "Service",
+      "@id": `${siteUrl}/teaching/#service`,
+      name: "Bass guitar lessons",
+      serviceType: "Bass guitar tuition",
+      description:
+        "One-to-one bass guitar lessons for all ages and levels, online and in London and Devon.",
+      provider: { "@id": personId },
+      areaServed: [
+        { "@type": "Place", name: "London" },
+        { "@type": "Place", name: "Devon" },
+        { "@type": "Place", name: "Online" },
+      ],
+      audience: { "@type": "Audience", audienceType: "Bass players of all ages and levels" },
+    };
+  }
+
+  if (output === "shows/index.html") {
+    webPage.mainEntity = {
+      "@type": "ItemList",
+      name: "Recent shows",
+      numberOfItems: shows.length,
+      itemListOrder: "https://schema.org/ItemListOrderDescending",
+      itemListElement: shows.map((show, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "MusicEvent",
+          name: `${show.performer} @ ${show.venue}`,
+          startDate: show.date,
+          eventStatus: "https://schema.org/EventScheduled",
+          eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+          location: { "@type": "Place", name: show.venue },
+          performer: { "@type": "MusicGroup", name: show.performer },
+        },
+      })),
+    };
+  }
+
+  graph.push(webPage);
+
+  return `<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": graph,
+  }).replace(/</g, "\\u003c")}</script>`;
+}
+
 function escapeAttr(value) {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -45,9 +253,11 @@ function parsePage(file) {
   return { meta, content };
 }
 
-function renderPage(layout, page) {
+function renderPage(layout, page, output) {
   const { meta, content } = page;
-  const robots = meta.noindex ? "noindex, nofollow" : "max-image-preview:large";
+  const robots = meta.noindex
+    ? "noindex, follow"
+    : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
   const navValues = Object.fromEntries(
     navKeys.map((key) => [`nav${key[0].toUpperCase()}${key.slice(1)}`, meta.nav === key ? 'aria-current="page"' : ""]),
   );
@@ -61,6 +271,9 @@ function renderPage(layout, page) {
     bodyClass: escapeAttr(meta.bodyClass || ""),
     mainClass: escapeAttr(meta.mainClass || ""),
     turnstileSiteKey: escapeAttr(turnstileSiteKey),
+    ogType: escapeAttr(meta.ogType || (output === "biography/index.html" ? "profile" : "website")),
+    ogImageAlt: "Jamie Benzies, bassist, composer and educator",
+    jsonLd: buildStructuredData(page, output),
     ...navValues,
   };
 
@@ -79,7 +292,10 @@ function writeSitemap() {
     .map((url) => `  <url><loc>${siteUrl}${url}</loc></url>`)
     .join("\n")}\n</urlset>\n`;
   writeFileSync(join(distDir, "sitemap.xml"), xml);
-  writeFileSync(join(distDir, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
+  writeFileSync(
+    join(distDir, "robots.txt"),
+    `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+  );
 }
 
 function listFiles(dir) {
@@ -97,7 +313,7 @@ const layout = readFileSync(join(srcDir, "layout.html"), "utf8");
 
 for (const [source, output] of pageFiles) {
   const page = parsePage(source);
-  const html = renderPage(layout, page);
+  const html = renderPage(layout, page, output);
   const target = join(distDir, output);
   mkdirSync(dirname(target), { recursive: true });
   writeFileSync(target, html);
