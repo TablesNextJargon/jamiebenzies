@@ -4,6 +4,8 @@ Clean static rebuild of jamiebenzies.com with a Cloudflare Worker for the Contac
 
 - Production URL: <https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev>
 - Repository: <https://github.com/TablesNextJargon/jamiebenzies>
+- Deployed source revision: `e7491d344a1a0f7b2ca57a8fb593990c9a8dbfd2`
+- Deploy workflow run: <https://github.com/TablesNextJargon/jamiebenzies/actions/runs/46033376856>
 - Source download: left untouched in the parent directory; this repository is the deployable project.
 
 ## Stack
@@ -158,6 +160,6 @@ Do not configure a separate Cloudflare Git integration for this Worker; GitHub A
 - Invalid tokens are rejected by the deployed backend.
 - Real-token generation from this machine is blocked because the Turnstile challenge host resolves IPv6-only and this machine has no IPv6 route. Test-key validation passed; a real submission from a normal network is still needed for the final replay check.
 - Real email delivery and inbox receipt are **not** verified because Email Sending has not been onboarded.
-- GitHub Actions has not run because the repository secrets above still need to be added.
+- The GitHub Actions deploy run for `e7491d3` passed install, build, content checks and tests. It failed at the D1 migration step because `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not set, so the deploy step was skipped. Add the two repository secrets and re-run the workflow to enable automatic deployment.
 
 See `MIGRATION.md` for the content baseline, authorised exceptions and remaining dependencies.

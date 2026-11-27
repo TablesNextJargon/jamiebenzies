@@ -61,7 +61,7 @@ No Gmail address was substituted in the visible site or public metadata. The own
 - Desktop and mobile screenshots compared against production for all six routes.
 - Local tests: 19 Worker tests pass, covering validation, success, missing/expired/failed Turnstile, invalid email, overlong bodies, origin rejection, honeypot, D1 newsletter storage, email failure, production hostname/action checks, redirects and security headers.
 - Local browser test: Contact and newsletter forms submitted successfully with test keys.
-- Deployment: Worker deployed at `https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev`.
+- Deployment: Worker deployed at `https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev` from source revision `e7491d344a1a0f7b2ca57a8fb593990c9a8dbfd2`.
 - Deployed routes return 200; `/shows` and `/shows/` return 301 to `/shows-2/`; unknown paths return a genuine 404 page.
 - Security headers, 404 title, Turnstile site key and absence of the removed address were checked on the deployed site.
 - The existing Turnstile widget secret was retrieved, validated against Siteverify with a dummy token, and stored as `TURNSTILE_SECRET` on the Worker without printing it.
@@ -71,5 +71,5 @@ No Gmail address was substituted in the visible site or public metadata. The own
 
 1. **Email Sending is not onboarded.** No production DNS records were changed. `jamiebenzies.com` needs the additive SPF, DKIM, DMARC and `cf-bounce` MX records before transactional email can be sent. Until then, a valid Turnstile submission returns an honest email-service error.
 2. **Real Turnstile token/replay validation is pending.** This machine cannot load the real challenge host (`brunhild.challenges.cloudflare.com` resolves IPv6-only and has no IPv6 route here). Test-key behaviour, secret validation and invalid-token rejection passed. A real submission from a normal network is needed for the final replay check.
-3. **GitHub Actions secrets are not set.** `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` must be added to the repository before the deploy workflow can run. The workflows and repository content are otherwise ready.
+3. **GitHub Actions secrets are not set.** The deploy run for `e7491d3` passed install, build, content checks and tests, then failed at the D1 migration step because `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are missing. Add those repository secrets and re-run the workflow; the manual deployment is already live.
 4. **Inbox delivery is unconfirmed.** Even after Email Sending onboarding, acceptance by the provider is not proof of Gmail inbox placement.
