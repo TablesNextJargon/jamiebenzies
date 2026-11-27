@@ -42,7 +42,7 @@ const person = {
     "Jamie Benzies is a London-based bassist, multi-instrumentalist, composer and educator working across jazz, folk, electronic and African music.",
   sameAs: [
     "https://facebook.com/jamiebenzies",
-    "https://www.youtube.com/@benzies123",
+    "https://www.youtube.com/user/benzies123",
     "https://instagram.com/jamiebenzies",
     "https://jamiebenzies.bandcamp.com",
     "https://soundcloud.com/perpetualsoundscape",
