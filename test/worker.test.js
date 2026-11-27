@@ -263,11 +263,15 @@ test("missing origin is rejected when required", async () => {
   assert.equal(response.status, 403);
 });
 
-test("legacy /shows URL redirects to /shows-2/", async () => {
+test("shows routes use /shows/ and preserve the legacy /shows-2/ URL", async () => {
   const { env } = createEnv();
-  const response = await worker.fetch(new Request("https://jamiebenzies.com/shows?x=1"), env);
-  assert.equal(response.status, 301);
-  assert.equal(response.headers.get("location"), "https://jamiebenzies.com/shows-2/?x=1");
+  const slash = await worker.fetch(new Request("https://jamiebenzies.com/shows?x=1"), env);
+  assert.equal(slash.status, 301);
+  assert.equal(slash.headers.get("location"), "https://jamiebenzies.com/shows/?x=1");
+
+  const legacy = await worker.fetch(new Request("https://jamiebenzies.com/shows-2/"), env);
+  assert.equal(legacy.status, 301);
+  assert.equal(legacy.headers.get("location"), "https://jamiebenzies.com/shows/");
 });
 
 

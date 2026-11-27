@@ -76,7 +76,6 @@ const pages = {
     title: "Teaching - Jamie Benzies",
     canonical: "https://jamiebenzies.com/teaching/",
     required: [
-      "BASS LESSONS!",
       "I draw from many fruitful years",
       "fully DBS checked",
       "LOCATION",
@@ -84,9 +83,9 @@ const pages = {
       "data-action=\"teaching\"",
     ],
   },
-  "shows-2/index.html": {
+  "shows/index.html": {
     title: "Shows - Jamie Benzies",
-    canonical: "https://jamiebenzies.com/shows-2/",
+    canonical: "https://jamiebenzies.com/shows/",
     required: ["25/10/2025", "Groningenn NL", "3/01/2025", "7/11/2024"],
   },
   "contact/index.html": {

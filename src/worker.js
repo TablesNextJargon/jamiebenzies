@@ -4,8 +4,13 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (url.pathname === "/shows" || url.pathname === "/shows/") {
-      const target = new URL("/shows-2/", url);
+    if (url.hostname === "www.jamiebenzies.com") {
+      const target = new URL(url.pathname + url.search, "https://jamiebenzies.com");
+      return Response.redirect(target.toString(), 301);
+    }
+
+    if (url.pathname === "/shows-2" || url.pathname === "/shows-2/") {
+      const target = new URL("/shows/", url);
       target.search = url.search;
       return Response.redirect(target.toString(), 301);
     }
@@ -14,7 +19,7 @@ export default {
       ["/music", "/music/"],
       ["/biography", "/biography/"],
       ["/teaching", "/teaching/"],
-      ["/shows-2", "/shows-2/"],
+      ["/shows", "/shows/"],
       ["/contact", "/contact/"],
     ]);
     const redirectPath = trailingSlashRedirects.get(url.pathname);

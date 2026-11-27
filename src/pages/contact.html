@@ -8,9 +8,10 @@
   "nav": "contact"
 }
 ---
-    <h1>Contact</h1>
+    <div class="container page-content">
+    <h1 class="sr-only">Contact</h1>
 
-    <h3>Get in Touch</h3>
+    <h2 class="lead">Get in Touch</h2>
     <p>Feel free to reach out with any questions or inquiries and we’ll get back to you asap!</p>
 
     <form class="panel-form" method="post" action="/api/contact" data-form="contact">
@@ -34,3 +35,5 @@
       <button class="form-submit" type="submit">Send</button>
       <p class="form-status" role="status" aria-live="polite"></p>
     </form>
+    </div>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" defer></script>

@@ -2,10 +2,13 @@
 
 Clean static rebuild of jamiebenzies.com with a Cloudflare Worker for the Contact, Teaching and newsletter forms.
 
-- Production URL: <https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev>
+- Live URL: <https://jamiebenzies.com>
+- Preview URL: <https://jamiebenzies-website.jamiebenzies-cloudflare.workers.dev>
 - Repository: <https://github.com/TablesNextJargon/jamiebenzies>
-- Deployed source revision: `e7491d344a1a0f7b2ca57a8fb593990c9a8dbfd2`
-- Deploy workflow run: <https://github.com/TablesNextJargon/jamiebenzies/actions/runs/46033376856>
+
+The title-removal, visual-polish and music-facade redesign is live at the custom
+domain and on the `workers.dev` preview. `www.jamiebenzies.com` redirects
+permanently to the apex domain.
 - Source download: left untouched in the parent directory; this repository is the deployable project.
 
 ## Stack
@@ -25,11 +28,11 @@ Clean static rebuild of jamiebenzies.com with a Cloudflare Worker for the Contac
 | `/music/` | `src/pages/music.html` |
 | `/biography/` | `src/pages/biography.html` |
 | `/teaching/` | `src/pages/teaching.html` |
-| `/shows-2/` | `src/pages/shows.html` |
+| `/shows/` | `src/pages/shows.html` |
 | `/contact/` | `src/pages/contact.html` |
 | `/404.html` | `src/pages/404.html` |
 
-`/shows` and `/shows/` redirect permanently to `/shows-2/`. Extensionless route URLs redirect to their trailing-slash form.
+`/shows` redirects to `/shows/`. The legacy `/shows-2/` and `/shows-2` redirect permanently to `/shows/`. Extensionless route URLs redirect to their trailing-slash form.
 
 ## Local development
 
@@ -59,6 +62,7 @@ pnpm test
 | Resource | Name / value |
 | --- | --- |
 | Worker | `jamiebenzies-website` |
+| Routes | `jamiebenzies.com/*` and `www.jamiebenzies.com/*` |
 | D1 database | `jamiebenzies-newsletter` (`aac61da1-57e9-4b40-a7a5-670b5faf87bb`) |
 | Turnstile widget | `jamiebenzies.com (Spin)` |
 | Turnstile site key | `0x4AAAAAAGV5o7utaNYLmK_3` (public, committed in `site.config.json`) |
@@ -96,18 +100,16 @@ Server-side behaviour:
 
 Newsletter signups are stored in D1 (`newsletter_signups`) and notify the owner. The form's visible text and layout are preserved; it does not show fake mailing-list success. The newsletter form is not Turnstile-protected because the migration brief only requires Turnstile on Contact and Teaching; it still uses a honeypot and server-side validation.
 
-### Email Sending setup (required for live email)
+### Email Sending setup
 
-Email Sending is **not enabled** for `jamiebenzies.com` yet, and no DNS records were changed during this migration. Until the domain is onboarded, the form endpoint verifies Turnstile but returns an honest error at the email step.
+Email Sending is enabled for `jamiebenzies.com`. The additive SPF, DKIM, DMARC and `cf-bounce` MX records were added; the existing website DNS records were not removed because the Worker is attached with Workers routes, not a custom-domain DNS replacement.
 
-One-time setup, after approving the additive DNS changes:
+The account is on the Workers Free plan, so `benzies123@gmail.com` must be verified as a destination address. A verification email was sent; until that link is clicked, the form endpoint verifies Turnstile but returns an honest email-service error.
 
 ```sh
-wrangler email sending enable jamiebenzies.com
-wrangler email sending dns get jamiebenzies.com
+wrangler email sending list
+wrangler email routing addresses list
 ```
-
-This adds SPF, DKIM, DMARC and `cf-bounce` MX records. Keep the existing website DNS records untouched. On the Workers Free plan, add and verify `benzies123@gmail.com` as a destination address before relying on delivery.
 
 ## GitHub Actions
 
@@ -138,6 +140,7 @@ The API token should be scoped to the Benzies account with:
 - Workers Scripts: Edit
 - D1: Edit
 - Email Sending: Edit (to deploy the `send_email` binding)
+- Workers Routes: Edit and Zone: Read (to deploy the custom-domain routes)
 - Turnstile: Edit (only needed for future widget changes)
 
 Do not add `TURNSTILE_SECRET` to GitHub. It stays in Cloudflare.
@@ -155,11 +158,12 @@ Do not configure a separate Cloudflare Git integration for this Worker; GitHub A
 ## Verification status
 
 - Local build, content checks and 19 Worker tests pass.
-- Deployed routes, 301 redirects, 404 page, security headers and Turnstile site key were verified.
+- Live routes at `https://jamiebenzies.com` return 200; `/shows-2/` returns 301 to `/shows/`; `www` returns 301 to the apex; unknown paths return a genuine 404 page; security headers and the production Turnstile site key were verified.
+- The music page loads with zero iframes and only local assets initially: 24 facades, 17 requests, about 410 KB, and a roughly 0.4 s load event in the local preview. Players load from Bandcamp, SoundCloud or YouTube only after a visitor activates a facade.
 - The real Turnstile secret was validated with Siteverify and stored on the Worker.
 - Invalid tokens are rejected by the deployed backend.
 - Real-token generation from this machine is blocked because the Turnstile challenge host resolves IPv6-only and this machine has no IPv6 route. Test-key validation passed; a real submission from a normal network is still needed for the final replay check.
-- Real email delivery and inbox receipt are **not** verified because Email Sending has not been onboarded.
+- Email Sending is enabled, but Gmail destination verification is still pending, so real delivery and inbox receipt are not yet verified.
 - The GitHub Actions deploy run for `e7491d3` passed install, build, content checks and tests. It failed at the D1 migration step because `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not set, so the deploy step was skipped. Add the two repository secrets and re-run the workflow to enable automatic deployment.
 
 See `MIGRATION.md` for the content baseline, authorised exceptions and remaining dependencies.

@@ -20,7 +20,7 @@ const pageFiles = [
   ["music.html", "music/index.html"],
   ["biography.html", "biography/index.html"],
   ["teaching.html", "teaching/index.html"],
-  ["shows.html", "shows-2/index.html"],
+  ["shows.html", "shows/index.html"],
   ["contact.html", "contact/index.html"],
   ["404.html", "404.html"],
 ];
@@ -74,7 +74,7 @@ function renderPage(layout, page) {
 }
 
 function writeSitemap() {
-  const urls = ["/", "/music/", "/biography/", "/teaching/", "/shows-2/", "/contact/"];
+  const urls = ["/", "/music/", "/biography/", "/teaching/", "/shows/", "/contact/"];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map((url) => `  <url><loc>${siteUrl}${url}</loc></url>`)
     .join("\n")}\n</urlset>\n`;

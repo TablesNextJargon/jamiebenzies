@@ -3,6 +3,17 @@
   "name": "jamiebenzies-website",
   "main": "src/worker.js",
   "compatibility_date": "2026-11-27",
+  "routes": [
+    {
+      "pattern": "jamiebenzies.com/*",
+      "zone_name": "jamiebenzies.com"
+    },
+    {
+      "pattern": "www.jamiebenzies.com/*",
+      "zone_name": "jamiebenzies.com"
+    }
+  ],
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -1,4 +1,27 @@
 (() => {
+  for (const facade of document.querySelectorAll("[data-embed-src]")) {
+    facade.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+      event.preventDefault();
+
+      const iframe = document.createElement("iframe");
+      iframe.className = "embed-iframe";
+      if (facade.classList.contains("embed-facade--video")) iframe.classList.add("embed-iframe--video");
+      if (facade.classList.contains("embed-facade--hero")) iframe.classList.add("embed-iframe--hero");
+      iframe.src = facade.dataset.embedSrc;
+      iframe.title = facade.dataset.embedTitle || "Embedded media";
+      if (facade.dataset.embedAllow) iframe.allow = facade.dataset.embedAllow;
+      if (facade.dataset.embedHeight) iframe.style.height = facade.dataset.embedHeight;
+      iframe.allowFullscreen = true;
+      iframe.loading = "eager";
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      facade.replaceWith(iframe);
+    });
+  }
+})();
+
+(() => {
   const forms = document.querySelectorAll("form[data-form]");
   const widgets = new Map();
 
@@ -35,7 +58,7 @@
         const widgetId = window.turnstile.render(container, {
           sitekey: container.dataset.sitekey,
           action: container.dataset.action,
-          theme: "auto",
+          theme: "dark",
         });
         widgets.set(form, widgetId);
         container.dataset.rendered = "true";
